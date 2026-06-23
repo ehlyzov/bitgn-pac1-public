@@ -1,0 +1,106 @@
+digraph pac1_current_client_architecture {
+  rankdir=LR;
+  compound=true;
+  graph [fontname="Arial"];
+  node [shape=box, style="rounded", fontname="Arial"];
+  edge [fontname="Arial"];
+
+  user_cli [label="Operator\nmake codex / codex-task / codex-prod"];
+  env [label=".env and shell env\nBITGN_API_KEY, BENCH_ID,\nCODEX_MODEL, DEV_RUN_ID"];
+
+  subgraph cluster_bitgn {
+    label="BitGN Platform";
+    style="rounded";
+    bitgn_harness [label="HarnessService\nstatus, get_benchmark,\nstart_run, start_trial,\nend_trial, submit_run"];
+    pcm_runtime [label="PCM Trial Runtime\nread, list, search, write,\ndelete, move, answer"];
+    benchmark [label="PAC1 benchmark\ndev/prod tasks"];
+  }
+
+  subgraph cluster_control_plane {
+    label="Python Control Plane";
+    style="rounded";
+    makefile [label="Makefile targets\nsync, codex, codex-task,\nprod-preflight, codex-prod"];
+    main_codex [label="main_codex.py\nrun/trial lifecycle,\nprogress, result submit"];
+    prod_guard [label="prod_guard.py\nfresh dev evidence,\nrun name/model/sandbox gate"];
+    prod_replay [label="prod_replay.py\nsaved prod failure replay"];
+  }
+
+  subgraph cluster_trial_solver {
+    label="Per-Trial Solver";
+    style="rounded";
+    solver [label="CodexTrialSolver\nprepare, solve, submit"];
+    workspace [label="Isolated workspace\ntask.md, AGENTS.md,\ncompletion.schema.json,\n.bitgn_trial.json"];
+    tool_wrapper [label="tools/bitgn_pcm.py\nruntime tool wrapper + evidence.jsonl"];
+    preflight [label="Deterministic preflight\nsecurity, clarification,\nunsupported, finance,\nproject graph, inbox"];
+    router [label="exoskeleton/router.py\nclassification + model choice"];
+    codex_cli [label="codex exec\nstructured JSON completion"];
+    repair [label="repair pass\nvalidation-driven retry/escalation"];
+    normalize [label="completion normalization\nrefs, outcome, task-specific fixes"];
+    validate [label="local validation\nschema, observed refs,\nsemantic guards,\nworkspace artifacts"];
+    answer [label="AnswerRequest\noutcome, message, refs"];
+    status [label="artifacts\nsolver-status.json,\ncodex stdout/stderr,\nnormalized final"];
+  }
+
+  subgraph cluster_exoskeleton {
+    label="Deterministic Exoskeleton";
+    style="rounded";
+    finance [label="finance.py\nrecord parsing,\nfrontmatter rendering,\nline totals"];
+    project_graph [label="project_graph.py\nentity/project matching,\nmetadata/body aliases"];
+    evidence [label="evidence.py / run_harness.py\nref normalization,\nread/write ledger"];
+    mutation [label="mutation.py\ncandidate staging,\nfrontmatter/body checks"];
+    semantic [label="semantic_guards.py\nfailure-class guardrails"];
+    dot_validation [label="dot_validation.py\npipeline syntax checks"];
+  }
+
+  subgraph cluster_models {
+    label="Model Policy";
+    style="rounded";
+    mini [label="default solver\ngpt-5.4-mini"];
+    strong [label="controlled escalation\ngpt-5.5"];
+  }
+
+  user_cli -> makefile;
+  env -> makefile;
+  makefile -> main_codex [label="dev/task run"];
+  makefile -> prod_replay [label="before prod"];
+  makefile -> prod_guard [label="prod-preflight"];
+  prod_replay -> makefile [label="green replay required"];
+  prod_guard -> makefile [label="CONFIRM_PROD=1 gate"];
+
+  main_codex -> bitgn_harness [label="connect + run lifecycle"];
+  bitgn_harness -> benchmark [label="loads task list"];
+  bitgn_harness -> main_codex [label="trial ids + instructions"];
+  main_codex -> solver [label="one selected trial"];
+
+  solver -> workspace [label="prepare"];
+  workspace -> tool_wrapper;
+  solver -> preflight [label="first"];
+  preflight -> finance;
+  preflight -> project_graph;
+  preflight -> answer [label="terminal deterministic answer"];
+
+  preflight -> router [label="needs semantic work"];
+  router -> mini [label="normal"];
+  router -> strong [label="high-risk/repair"];
+  mini -> codex_cli;
+  strong -> codex_cli;
+  codex_cli -> tool_wrapper [label="runtime operations"];
+  tool_wrapper -> pcm_runtime [label="trial RPC"];
+  pcm_runtime -> tool_wrapper [label="runtime state"];
+  tool_wrapper -> evidence [label="evidence.jsonl"];
+  codex_cli -> normalize [label="codex-final.json"];
+
+  normalize -> validate;
+  validate -> evidence;
+  validate -> semantic;
+  validate -> mutation;
+  validate -> repair [label="hard failure"];
+  repair -> router [label="choose repair model"];
+  repair -> codex_cli [label="codex-repair-final.json"];
+  validate -> answer [label="pass"];
+
+  answer -> pcm_runtime [label="vm.answer"];
+  solver -> status [label="write artifacts"];
+  solver -> main_codex [label="completion"];
+  main_codex -> bitgn_harness [label="end_trial + submit_run"];
+}

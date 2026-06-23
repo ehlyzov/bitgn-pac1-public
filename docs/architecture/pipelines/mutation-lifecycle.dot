@@ -1,0 +1,28 @@
+digraph pac1_mutation_lifecycle {
+  rankdir=LR;
+  node [shape=box, style="rounded"];
+
+  read_original [label="Read original runtime file"];
+  build_candidate [label="Build local candidate file"];
+  static_validate [label="Static validation\nJSON, YAML, frontmatter"];
+  diff_validate [label="Diff validation\nscope and body preservation"];
+  write_runtime [label="Write runtime file"];
+  readback [label="Read back runtime file"];
+  final_validate [label="Final artifact validation"];
+  success [label="Mutation accepted", shape=doublecircle];
+  reject [label="Reject before write", shape=doublecircle];
+  repair [label="Repair candidate locally"];
+
+  read_original -> build_candidate;
+  build_candidate -> static_validate;
+  static_validate -> reject [label="invalid"];
+  static_validate -> diff_validate [label="valid"];
+  diff_validate -> reject [label="unsafe diff"];
+  diff_validate -> write_runtime [label="safe"];
+  write_runtime -> readback;
+  readback -> final_validate;
+  final_validate -> success [label="pass"];
+  final_validate -> repair [label="repairable"];
+  repair -> static_validate;
+  final_validate -> reject [label="unsafe after write"];
+}

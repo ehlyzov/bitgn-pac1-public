@@ -1,0 +1,35 @@
+digraph pac1_exoskeleton_runtime {
+  rankdir=LR;
+  node [shape=box, style="rounded"];
+
+  task [label="Task instruction"];
+  snapshot [label="Startup snapshot\nworkspace, rules, schema, tools"];
+  classify [label="Intent classifier\nflags, family, risk"];
+  preflight [label="Deterministic preflight gates"];
+  closed [label="Closed answer\nsecurity, unsupported, clarification, simple lookup", shape=doublecircle];
+  dispatch [label="Mini dispatcher\ngpt-5.4-mini"];
+  tools [label="Typed domain tools\nread/search/find/select/build"];
+  stage [label="Mutation staging\ncandidate, diff, validators"];
+  validate [label="Local validators\nrefs, schema, body, outcome"];
+  assemble [label="Answer assembler\nmessage, outcome, refs"];
+  submit [label="BitGN answer submit", shape=doublecircle];
+  escalate [label="Escalation router"];
+  strong [label="Strong dispatcher\ngpt-5.5"];
+
+  task -> snapshot;
+  snapshot -> classify;
+  classify -> preflight;
+  preflight -> closed [label="terminal"];
+  preflight -> dispatch [label="needs semantic work"];
+  dispatch -> tools;
+  tools -> stage [label="mutation requested"];
+  tools -> validate [label="read-only result"];
+  stage -> validate;
+  validate -> assemble [label="pass"];
+  validate -> escalate [label="hard failure"];
+  escalate -> strong [label="allowed"];
+  escalate -> assemble [label="not allowed, conservative outcome"];
+  strong -> tools;
+  assemble -> submit;
+  closed -> submit;
+}

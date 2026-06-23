@@ -1,0 +1,28 @@
+digraph pac1_escalation_policy {
+  rankdir=LR;
+  node [shape=box, style="rounded"];
+
+  classify [label="Classified task"];
+  mini [label="Default model\ngpt-5.4-mini"];
+  risk [label="Risk gate"];
+  local_fail [label="Local validation failure"];
+  high_family [label="High-risk family\nfinance OCR, NORA, private inbox, multi-hop authority"];
+  malformed [label="Malformed or empty completion"];
+  strong [label="Escalate to gpt-5.5"];
+  conservative [label="Conservative terminal outcome"];
+  submit [label="Submit validated answer", shape=doublecircle];
+
+  classify -> risk;
+  risk -> strong [label="high ambiguity + mutation risk"];
+  risk -> mini [label="normal"];
+  mini -> local_fail [label="validator errors"];
+  mini -> malformed [label="parse/schema failure"];
+  mini -> submit [label="validated"];
+  local_fail -> high_family;
+  high_family -> strong [label="allowed"];
+  high_family -> conservative [label="not allowed"];
+  malformed -> strong [label="retry budget available"];
+  malformed -> conservative [label="retry budget exhausted"];
+  strong -> submit [label="validated"];
+  conservative -> submit;
+}

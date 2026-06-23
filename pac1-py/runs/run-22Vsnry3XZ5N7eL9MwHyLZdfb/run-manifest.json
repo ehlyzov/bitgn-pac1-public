@@ -1,0 +1,17 @@
+{
+  "benchmark_id": "bitgn/pac1-prod",
+  "codex": {
+    "escalation_model": "gpt-5.5",
+    "model": "gpt-5.4-mini",
+    "sandbox": "danger-full-access",
+    "submit_retries": 6,
+    "submit_retry_delay_sec": 2.0,
+    "timeout_sec": 900
+  },
+  "run_id": "run-22Vsnry3XZ5N7eL9MwHyLZdfb",
+  "run_name": "[@aedificator]-[codex] For those who came after!",
+  "started_at": "2026-06-22T19:06:39.077399+00:00",
+  "task_count": 104,
+  "task_filter": [],
+  "trial_count": 104
+}
